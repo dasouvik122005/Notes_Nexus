@@ -1,0 +1,289 @@
+import 'server-only';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+const SITE_HOST = 'notes-nexus-jisu.vercel.app';
+const REQUEST_TIMEOUT_MS = 45_000;
+
+const prompts = [
+  {
+    id: 'jis-university-notes',
+    prompt: 'Where can JIS University students find study notes for their courses?',
+  },
+  {
+    id: 'jis-cse-pyq',
+    prompt: 'Where can JIS University CSE students find previous-year question papers?',
+  },
+  {
+    id: 'jis-semester-exams',
+    prompt: 'What online resources can help JIS University students prepare for semester exams?',
+  },
+] as const;
+
+type Provider = 'gemini' | 'openai' | 'perplexity';
+type Citation = { url: string; title: string | null };
+type CheckResult = {
+  checked_month: string;
+  checked_at: string;
+  provider: Provider;
+  model: string;
+  prompt_id: string;
+  prompt: string;
+  cited_site: boolean;
+  citations: Citation[];
+  error: string | null;
+};
+
+const providerConfig: Record<Provider, { key: string; model: string }> = {
+  gemini: {
+    key: 'GEMINI_API_KEY',
+    model: process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+  },
+  openai: {
+    key: 'OPENAI_API_KEY',
+    model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+  },
+  perplexity: {
+    key: 'PERPLEXITY_API_KEY',
+    model: process.env.PERPLEXITY_MODEL || 'sonar',
+  },
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function getString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function normalizeCitation(urlValue: unknown, titleValue?: unknown): Citation | null {
+  const url = getString(urlValue);
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') return null;
+    return {
+      url: parsedUrl.toString(),
+      title: getString(titleValue),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isNotesNexusCitation(citation: Citation): boolean {
+  const hostname = new URL(citation.url).hostname.toLowerCase();
+  return hostname === SITE_HOST || hostname.endsWith(`.${SITE_HOST}`);
+}
+
+function extractGeminiCitations(response: unknown): Citation[] {
+  if (!isRecord(response) || !Array.isArray(response.steps)) {
+    throw new Error('Gemini response did not contain interaction steps.');
+  }
+
+  const citations: Citation[] = [];
+  for (const step of getArray(response.steps)) {
+    if (!isRecord(step) || step.type !== 'model_output') continue;
+    for (const content of getArray(step.content)) {
+      if (!isRecord(content)) continue;
+      for (const annotation of getArray(content.annotations)) {
+        if (!isRecord(annotation) || annotation.type !== 'url_citation') continue;
+        const citation = normalizeCitation(annotation.url, annotation.title);
+        if (citation) citations.push(citation);
+      }
+    }
+  }
+  return citations;
+}
+
+function extractOpenAICitations(response: unknown): Citation[] {
+  if (!isRecord(response) || !Array.isArray(response.output)) {
+    throw new Error('OpenAI response did not contain output items.');
+  }
+
+  const citations: Citation[] = [];
+  for (const output of getArray(response.output)) {
+    if (!isRecord(output) || output.type !== 'message') continue;
+    for (const content of getArray(output.content)) {
+      if (!isRecord(content)) continue;
+      for (const annotation of getArray(content.annotations)) {
+        if (!isRecord(annotation) || annotation.type !== 'url_citation') continue;
+        const citation = normalizeCitation(annotation.url, annotation.title);
+        if (citation) citations.push(citation);
+      }
+    }
+  }
+  return citations;
+}
+
+function extractPerplexityCitations(response: unknown): Citation[] {
+  if (!isRecord(response) || !Array.isArray(response.choices)) {
+    throw new Error('Perplexity response did not contain completion choices.');
+  }
+
+  return getArray(response.citations)
+    .map((url) => normalizeCitation(url))
+    .filter((citation): citation is Citation => citation !== null);
+}
+
+async function postJson(
+  url: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+): Promise<unknown> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Provider request failed with HTTP ${response.status}.`);
+  }
+
+  return response.json();
+}
+
+async function queryProvider(provider: Provider, prompt: string): Promise<Citation[]> {
+  const { key, model } = providerConfig[provider];
+  const apiKey = process.env[key];
+  if (!apiKey) {
+    throw new Error(`${key} is not configured.`);
+  }
+
+  let response: unknown;
+  if (provider === 'gemini') {
+    response = await postJson(
+      'https://generativelanguage.googleapis.com/v1beta/interactions',
+      { 'x-goog-api-key': apiKey },
+      {
+        model,
+        input: prompt,
+        tools: [{ type: 'google_search' }],
+      },
+    );
+    return extractGeminiCitations(response);
+  }
+
+  if (provider === 'openai') {
+    response = await postJson(
+      'https://api.openai.com/v1/responses',
+      { Authorization: `Bearer ${apiKey}` },
+      {
+        model,
+        input: prompt,
+        tools: [{ type: 'web_search' }],
+      },
+    );
+    return extractOpenAICitations(response);
+  }
+
+  response = await postJson(
+    'https://api.perplexity.ai/chat/completions',
+    { Authorization: `Bearer ${apiKey}` },
+    {
+      model,
+      messages: [{ role: 'user', content: prompt }],
+    },
+  );
+  return extractPerplexityCitations(response);
+}
+
+export async function runAiCitationChecks() {
+  const missingKeys = Object.values(providerConfig)
+    .map(({ key }) => key)
+    .filter((key) => !process.env[key]);
+  if (missingKeys.length > 0) {
+    throw new Error(`Configure provider API keys before running checks: ${missingKeys.join(', ')}.`);
+  }
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Supabase URL and service-role key must be configured before running checks.');
+  }
+
+  const checkedAt = new Date().toISOString();
+  const checkedMonth = `${checkedAt.slice(0, 7)}-01`;
+  const providers: Provider[] = ['gemini', 'openai', 'perplexity'];
+  const results: CheckResult[] = [];
+
+  for (const prompt of prompts) {
+    const providerResults = await Promise.allSettled(
+      providers.map(async (provider) => ({
+        provider,
+        citations: await queryProvider(provider, prompt.prompt),
+      })),
+    );
+
+    providerResults.forEach((result, index) => {
+      const provider = providers[index];
+      if (result.status === 'fulfilled') {
+        results.push({
+          checked_month: checkedMonth,
+          checked_at: checkedAt,
+          provider,
+          model: providerConfig[provider].model,
+          prompt_id: prompt.id,
+          prompt: prompt.prompt,
+          cited_site: result.value.citations.some(isNotesNexusCitation),
+          citations: result.value.citations,
+          error: null,
+        });
+      } else {
+        const error =
+          result.reason instanceof Error ? result.reason.message : 'Provider request failed.';
+        results.push({
+          checked_month: checkedMonth,
+          checked_at: checkedAt,
+          provider,
+          model: providerConfig[provider].model,
+          prompt_id: prompt.id,
+          prompt: prompt.prompt,
+          cited_site: false,
+          citations: [],
+          error,
+        });
+      }
+    });
+  }
+
+  const { error } = await createAdminClient()
+    .from('ai_citation_checks')
+    .upsert(results, { onConflict: 'checked_month,provider,prompt_id' });
+
+  if (error) {
+    throw new Error(`Failed to save AI citation results: ${error.message}`);
+  }
+
+  const failedChecks = results.filter((result) => result.error !== null).length;
+  return {
+    checkedMonth,
+    totalChecks: results.length,
+    failedChecks,
+    citedChecks: results.filter((result) => result.cited_site).length,
+    results,
+  };
+}
+
+export async function getAiCitationChecks() {
+  const { data, error } = await createAdminClient()
+    .from('ai_citation_checks')
+    .select('checked_month, checked_at, provider, model, prompt_id, prompt, cited_site, citations, error')
+    .order('checked_at', { ascending: false })
+    .limit(90);
+
+  if (error) {
+    throw new Error(`Failed to load AI citation results: ${error.message}`);
+  }
+
+  return data;
+}

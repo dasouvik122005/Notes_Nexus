@@ -76,6 +76,15 @@
 | **Analytics** | [Vercel Analytics](https://vercel.com/analytics) + [Speed Insights](https://vercel.com/docs/speed-insights) |
 | **Deployment** | [Vercel](https://vercel.com/) |
 
+### Search and experience measurement
+
+- Verify `notes-nexus-jisu.vercel.app` in Google Search Console and submit `/sitemap.xml`. Use Performance and Indexing reports to monitor impressions, clicks, queries, crawl, and index status; sitemap submission does not guarantee indexing.
+- Validate representative pages manually with Google's [Rich Results Test](https://search.google.com/test/rich-results). Featured snippets and People Also Ask placements are not guaranteed and do not have a supported automated check in this project.
+- Vercel Analytics records `search_submitted`, `material_open`, `material_download`, and `upload_submitted` events. Events include only a content category and department; search text and user details are not sent. Compare aggregate search and open counts as a directional search-to-open measure, not a session-level conversion rate or bounce rate.
+- The admin **SEO & AI Citations** page runs three fixed prompts against Gemini, ChatGPT, and Perplexity and records the citation URLs and whether the site was cited. Vercel Cron runs it monthly; each run makes nine web-grounded API requests. AI provider API usage may incur charges.
+- Before enabling citation checks, apply `supabase/migrations/0003_ai_citation_checks.sql` and set `GEMINI_API_KEY`, `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, and a private `CRON_SECRET` in Vercel. Optional `GEMINI_MODEL`, `OPENAI_MODEL`, and `PERPLEXITY_MODEL` values override model defaults. Never expose these values to client-side code.
+- Use Speed Insights for real-user Core Web Vitals. AI crawler access does not guarantee citations.
+
 ## Roles & Access
 
 | Role | Can Browse | Can Rate | Can Upload | Can Moderate |

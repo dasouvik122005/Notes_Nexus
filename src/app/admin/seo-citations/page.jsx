@@ -1,0 +1,282 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, RefreshCw, Search } from 'lucide-react';
+
+const providers = ['gemini', 'openai', 'perplexity'];
+
+async function fetchChecks() {
+  const response = await fetch('/api/admin/seo-citations', { cache: 'no-store' });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || 'Could not load citation checks.');
+  }
+  return data.checks;
+}
+
+export default function SeoCitationsPage() {
+  const [checks, setChecks] = useState([]);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRunning, setIsRunning] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchChecks()
+      .then((data) => {
+        if (active) setChecks(data);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const latestMonth = checks[0]?.checked_month;
+  const latestChecks = checks.filter((check) => check.checked_month === latestMonth);
+  const monthlySummary = useMemo(() => {
+    const groups = new Map();
+    for (const check of checks) {
+      const key = `${check.checked_month}:${check.provider}`;
+      const group = groups.get(key) || {
+        month: check.checked_month,
+        provider: check.provider,
+        checked: 0,
+        cited: 0,
+        failed: 0,
+      };
+      if (check.error) {
+        group.failed += 1;
+      } else {
+        group.checked += 1;
+        if (check.cited_site) group.cited += 1;
+      }
+      groups.set(key, group);
+    }
+    return [...groups.values()];
+  }, [checks]);
+
+  const handleRunChecks = async () => {
+    setIsRunning(true);
+    setError('');
+    setStatus('');
+    try {
+      const response = await fetch('/api/admin/seo-citations', { method: 'POST' });
+      const data = await response.json();
+      const latestChecksData = await fetchChecks();
+      setChecks(latestChecksData);
+      if (!response.ok) {
+        throw new Error(
+          data.error ||
+            `${data.failedChecks || 'Some'} provider check(s) failed. Saved results are shown below.`,
+        );
+      }
+      setStatus(`Completed ${data.totalChecks} checks; ${data.citedChecks} cited Notes Nexus.`);
+    } catch (runError) {
+      setError(runError.message);
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  return (
+    <div style={{ padding: '3.5rem 0 7rem' }}>
+      <div className="container" style={{ maxWidth: '1100px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            marginBottom: '2rem',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: 'var(--primary-pink)',
+                border: '2px solid var(--black)',
+                boxShadow: '2px 2px 0px 0px var(--black)',
+                fontWeight: 900,
+                fontSize: '0.8rem',
+                padding: '0.2rem 0.6rem',
+                textTransform: 'uppercase',
+                marginBottom: '0.5rem',
+              }}
+            >
+              <Search size={14} /> Search visibility
+            </div>
+            <h1 style={{ fontSize: '2.2rem', fontWeight: 900, margin: 0 }}>
+              AI Citation Monitor
+            </h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRunChecks}
+            disabled={isRunning}
+            className="neo-button"
+            style={{
+              backgroundColor: 'var(--primary-yellow)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              cursor: isRunning ? 'wait' : 'pointer',
+            }}
+          >
+            <RefreshCw size={16} className={isRunning ? 'animate-spin' : ''} />
+            {isRunning ? 'Checking providers...' : 'Run checks now'}
+          </button>
+        </div>
+
+        <p style={{ maxWidth: '760px', lineHeight: 1.6, fontWeight: 600, color: '#444' }}>
+          Each run asks the same three JIS University study-resource prompts in Gemini,
+          ChatGPT, and Perplexity. We record whether a provider cited this site and the
+          citation URLs, not full generated answers. Each run makes nine web-grounded
+          provider requests.
+        </p>
+
+        {status && (
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              padding: '0.9rem 1rem',
+              margin: '1.25rem 0',
+              border: '2px solid var(--black)',
+              backgroundColor: '#DCFCE7',
+              fontWeight: 800,
+            }}
+          >
+            <CheckCircle2 size={18} /> {status}
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              padding: '0.9rem 1rem',
+              margin: '1.25rem 0',
+              border: '2px solid var(--black)',
+              backgroundColor: '#FEE2E2',
+              fontWeight: 800,
+            }}
+          >
+            <AlertTriangle size={18} /> {error}
+          </div>
+        )}
+
+        <section style={{ marginTop: '2rem' }}>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 900 }}>Latest month: {latestMonth || '—'}</h2>
+          {isLoading ? (
+            <p>Loading citation results…</p>
+          ) : latestChecks.length === 0 ? (
+            <p>No citation results yet. Run checks after configuring the provider API keys.</p>
+          ) : (
+            <div style={{ overflowX: 'auto', border: '2px solid var(--black)' }}>
+              <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ backgroundColor: 'var(--primary-yellow)', textAlign: 'left' }}>
+                    {['Provider', 'Prompt', 'Cited site?', 'Sources / status'].map((heading) => (
+                      <th key={heading} style={{ padding: '0.75rem', borderBottom: '2px solid var(--black)' }}>
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {latestChecks.map((check) => (
+                    <tr key={`${check.checked_month}-${check.provider}-${check.prompt_id}`}>
+                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB', fontWeight: 800 }}>
+                        {check.provider}
+                        <br />
+                        <small>{check.model}</small>
+                      </td>
+                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                        {check.prompt}
+                      </td>
+                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB', fontWeight: 800 }}>
+                        {check.error ? 'Check failed' : check.cited_site ? 'Yes' : 'No'}
+                      </td>
+                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                        {check.error ? (
+                          <span role="alert">{check.error}</span>
+                        ) : check.citations?.length ? (
+                          <ul style={{ margin: 0, paddingLeft: '1rem' }}>
+                            {check.citations.map((citation) => (
+                              <li key={citation.url}>
+                                <a href={citation.url} target="_blank" rel="noreferrer">
+                                  {citation.title || citation.url}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          'No citations returned'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {monthlySummary.length > 0 && (
+          <section style={{ marginTop: '2.5rem' }}>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 900 }}>Citation history</h2>
+            <div style={{ overflowX: 'auto', border: '2px solid var(--black)' }}>
+              <table style={{ width: '100%', minWidth: '540px', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ backgroundColor: 'var(--primary-pink)', textAlign: 'left' }}>
+                    {['Month', 'Provider', 'Cited', 'Failed'].map((heading) => (
+                      <th key={heading} style={{ padding: '0.75rem', borderBottom: '2px solid var(--black)' }}>
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {monthlySummary.map((summary) => (
+                    <tr key={`${summary.month}-${summary.provider}`}>
+                      <td style={{ padding: '0.65rem 0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                        {summary.month}
+                      </td>
+                      <td style={{ padding: '0.65rem 0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                        {summary.provider}
+                      </td>
+                      <td style={{ padding: '0.65rem 0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                        {summary.cited}/{summary.checked}
+                      </td>
+                      <td style={{ padding: '0.65rem 0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                        {summary.failed}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

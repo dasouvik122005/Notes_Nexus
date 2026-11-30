@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { FileText, Star, Eye, ExternalLink, Calendar, User, Share2 } from 'lucide-react';
+import { track } from '@vercel/analytics/react';
 import dynamic from 'next/dynamic';
 const PdfModal = dynamic(() => import('@/components/PdfModal'), { ssr: false });
 import StarRating from '@/components/StarRating';
@@ -10,6 +11,7 @@ export default function MaterialListClient({
   materials = [],
   legacyDriveLink = null,
   emptyMessage = 'No peer-uploaded study materials yet for this subject.',
+  departmentId,
 }) {
   const [activeModal, setActiveModal] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
@@ -44,11 +46,19 @@ export default function MaterialListClient({
   };
 
   const openViewer = (material) => {
+    track('material_open', {
+      category: 'notes',
+      department: departmentId,
+    });
     setActiveModal({
       pdfUrl: material.storageKey || '',
       title: material.title,
       contributorName: material.uploadedByName,
       pageCount: material.pageCount || 0,
+      analyticsContext: {
+        category: 'notes',
+        department: departmentId,
+      },
     });
   };
 
@@ -279,6 +289,7 @@ export default function MaterialListClient({
           title={activeModal.title}
           contributorName={activeModal.contributorName}
           initialPageCount={activeModal.pageCount || 0}
+          analyticsContext={activeModal.analyticsContext}
         />
       )}
     </div>

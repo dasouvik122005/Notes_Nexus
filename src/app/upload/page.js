@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { departments } from '@/config/departments';
+import { track } from '@vercel/analytics/react';
 import dynamic from 'next/dynamic';
 const PdfDropzone = dynamic(() => import('@/components/upload/PdfDropzone'), { ssr: false });
 import NeoButton from '@/components/NeoButton';
@@ -217,6 +218,10 @@ export default function UploadPage() {
         ratingAvg: 0,
       };
 
+      track('upload_submitted', {
+        category: materialType,
+        department: selectedDeptId,
+      });
       setSubmittedMaterial(newRecord);
     } catch (err) {
       console.error('[Upload Page] Submission error:', err);

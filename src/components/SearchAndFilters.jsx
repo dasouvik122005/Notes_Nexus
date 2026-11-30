@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Search, X } from 'lucide-react';
+import { track } from '@vercel/analytics/react';
 
 export default function SearchAndFilters({
   totalSemesters = 8,
@@ -11,6 +12,8 @@ export default function SearchAndFilters({
   onSearchChange,
   sortBy,
   onSortChange,
+  analyticsCategory,
+  departmentId,
 }) {
   const semesters = Array.from({ length: totalSemesters }, (_, i) => i + 1);
 
@@ -60,6 +63,14 @@ export default function SearchAndFilters({
             type="text"
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searchTerm.trim()) {
+                track('search_submitted', {
+                  category: analyticsCategory,
+                  department: departmentId,
+                });
+              }
+            }}
             placeholder="Search by paper name or code..."
             style={{
               width: '100%',

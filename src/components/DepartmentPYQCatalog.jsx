@@ -95,6 +95,8 @@ export default function DepartmentPYQCatalog({ department, initialPapers }) {
         onSearchChange={setSearchTerm}
         sortBy={sortBy}
         onSortChange={setSortBy}
+        analyticsCategory="pyq"
+        departmentId={department.id}
       />
 
       {/* Results Header */}

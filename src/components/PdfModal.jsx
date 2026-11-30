@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { track } from '@vercel/analytics/react';
 import {
   FileText,
   Download,
@@ -46,6 +47,7 @@ export default function PdfModal({
   contributorName = null,
   viewerEmail = null,
   initialPageCount = 0,
+  analyticsContext = null,
 }) {
   const isCloudinary = Boolean(
     pdfUrl && typeof pdfUrl === 'string' && pdfUrl.includes('cloudinary.com') && pdfUrl.includes('/upload/')
@@ -94,6 +96,9 @@ export default function PdfModal({
   const handleDownload = async (e) => {
     e.preventDefault();
     if (isDownloading) return;
+    if (analyticsContext) {
+      track('material_download', analyticsContext);
+    }
     
     try {
       setIsDownloading(true);

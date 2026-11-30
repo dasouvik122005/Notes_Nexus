@@ -350,14 +350,24 @@ export default function Navbar() {
                 </Link>
 
                 {isAdmin && (
-                  <Link
-                    href="/admin"
-                    onClick={closeMenu}
-                    className="user-menu-item admin-item"
-                  >
-                    <ShieldCheck size={15} />
-                    <span>Admin Queue</span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/admin"
+                      onClick={closeMenu}
+                      className="user-menu-item admin-item"
+                    >
+                      <ShieldCheck size={15} />
+                      <span>Admin Queue</span>
+                    </Link>
+                    <Link
+                      href="/admin/seo-citations"
+                      onClick={closeMenu}
+                      className="user-menu-item admin-item"
+                    >
+                      <ShieldCheck size={15} />
+                      <span>SEO &amp; AI Citations</span>
+                    </Link>
+                  </>
                 )}
 
                 <button

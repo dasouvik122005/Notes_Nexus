@@ -53,6 +53,8 @@ export default function DepartmentNotesCatalog({ department, initialPapers }) {
         onSearchChange={setSearchTerm}
         sortBy={sortBy}
         onSortChange={setSortBy}
+        analyticsCategory="notes"
+        departmentId={department.id}
       />
 
       {/* Results Header */}

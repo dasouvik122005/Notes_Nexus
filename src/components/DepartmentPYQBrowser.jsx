@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { track } from '@vercel/analytics/react';
 import dynamic from 'next/dynamic';
 const PdfModal = dynamic(() => import('@/components/PdfModal'), { ssr: false });
 import StarRating from '@/components/StarRating';
@@ -107,11 +108,19 @@ export default function DepartmentPYQBrowser({
 
   // Open in-app secure viewer
   const handleOpenViewer = (material) => {
+    track('material_open', {
+      category: 'pyq',
+      department: department.id,
+    });
     setActiveModal({
       pdfUrl: material.storageKey || '',
       title: material.title,
       contributorName: material.uploadedByName,
       pageCount: material.pageCount || 0,
+      analyticsContext: {
+        category: 'pyq',
+        department: department.id,
+      },
     });
   };
 
@@ -588,6 +597,7 @@ export default function DepartmentPYQBrowser({
           title={activeModal.title}
           contributorName={activeModal.contributorName}
           initialPageCount={activeModal.pageCount || 0}
+          analyticsContext={activeModal.analyticsContext}
         />
       )}
     </div>

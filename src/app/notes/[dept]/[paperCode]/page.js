@@ -47,9 +47,13 @@ export async function generateMetadata({ params }) {
 export default async function PaperDetailPage({ params }) {
   const resolvedParams = await params;
   const department = await getDepartmentBySlug(resolvedParams.dept);
+  if (!department) {
+    notFound();
+  }
+
   const paper = await getPaperByCode(department.id, resolvedParams.paperCode);
 
-  if (!department || !paper) {
+  if (!paper) {
     notFound();
   }
 
@@ -73,7 +77,9 @@ export default async function PaperDetailPage({ params }) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
       />
       <div style={{ padding: '3rem 0 6rem 0' }}>
         <div className="container">
@@ -220,6 +226,7 @@ export default async function PaperDetailPage({ params }) {
             materials={materials}
             legacyDriveLink={paper.driveLink}
             emptyMessage={`No materials uploaded yet for ${paper.paperName}`}
+            departmentId={department.id}
           />
         </div>
 
