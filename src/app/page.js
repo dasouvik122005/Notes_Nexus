@@ -447,7 +447,7 @@ export default function Home() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
               gap: '2rem',
             }}
           >
@@ -465,30 +465,35 @@ export default function Home() {
                 <div
                   style={{
                     backgroundColor: 'var(--primary-yellow)',
-                    padding: '2rem 1.5rem',
+                    padding: '1.75rem 1.25rem',
                     borderBottom: '3px solid var(--black)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '1rem',
+                    gap: '0.75rem',
                   }}
                 >
                   <div
                     style={{
                       backgroundColor: 'var(--white)',
                       border: '3px solid var(--black)',
-                      padding: '0.75rem',
+                      padding: '0.6rem',
                       borderRadius: '8px',
                       boxShadow: '3px 3px 0px 0px var(--black)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexShrink: 0,
                     }}
                   >
-                    <BookOpen size={36} color="var(--black)" strokeWidth={2.5} />
+                    <BookOpen size={28} color="var(--black)" strokeWidth={2.5} />
                   </div>
-                  <div>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase' }}>Module Notes</span>
-                    <h3 style={{ fontSize: '1.75rem', fontWeight: 900, margin: 0 }}>GET NOTES</h3>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.04em' }}>
+                      Module Notes
+                    </span>
+                    <h3 style={{ fontSize: 'clamp(1.2rem, 1.4vw, 1.45rem)', fontWeight: 900, margin: 0, letterSpacing: '-0.5px', lineHeight: 1.15 }}>
+                      GET NOTES
+                    </h3>
                   </div>
                 </div>
 
@@ -523,30 +528,35 @@ export default function Home() {
                 <div
                   style={{
                     backgroundColor: 'var(--primary-pink)',
-                    padding: '2rem 1.5rem',
+                    padding: '1.75rem 1.25rem',
                     borderBottom: '3px solid var(--black)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '1rem',
+                    gap: '0.75rem',
                   }}
                 >
                   <div
                     style={{
                       backgroundColor: 'var(--white)',
                       border: '3px solid var(--black)',
-                      padding: '0.75rem',
+                      padding: '0.6rem',
                       borderRadius: '8px',
                       boxShadow: '3px 3px 0px 0px var(--black)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexShrink: 0,
                     }}
                   >
-                    <GraduationCap size={36} color="var(--black)" strokeWidth={2.5} />
+                    <GraduationCap size={28} color="var(--black)" strokeWidth={2.5} />
                   </div>
-                  <div>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase' }}>Exam Archive</span>
-                    <h3 style={{ fontSize: '1.75rem', fontWeight: 900, margin: 0 }}>PYQ PAPERS</h3>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.04em' }}>
+                      Exam Archive
+                    </span>
+                    <h3 style={{ fontSize: 'clamp(1.2rem, 1.4vw, 1.45rem)', fontWeight: 900, margin: 0, letterSpacing: '-0.5px', lineHeight: 1.15 }}>
+                      PYQ PAPERS
+                    </h3>
                   </div>
                 </div>
 
@@ -585,30 +595,35 @@ export default function Home() {
                 <div
                   style={{
                     backgroundColor: 'var(--primary-blue)',
-                    padding: '2rem 1.5rem',
+                    padding: '1.75rem 1.25rem',
                     borderBottom: '3px solid var(--black)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '1rem',
+                    gap: '0.75rem',
                   }}
                 >
                   <div
                     style={{
                       backgroundColor: 'var(--white)',
                       border: '3px solid var(--black)',
-                      padding: '0.75rem',
+                      padding: '0.6rem',
                       borderRadius: '8px',
                       boxShadow: '3px 3px 0px 0px var(--black)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexShrink: 0,
                     }}
                   >
-                    <Store size={36} color="var(--black)" strokeWidth={2.5} />
+                    <Store size={28} color="var(--black)" strokeWidth={2.5} />
                   </div>
-                  <div>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase' }}>Marketplace</span>
-                    <h3 style={{ fontSize: '1.75rem', fontWeight: 900, margin: 0 }}>INSTRUMENTS</h3>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.04em' }}>
+                      Marketplace
+                    </span>
+                    <h3 style={{ fontSize: 'clamp(1.2rem, 1.4vw, 1.45rem)', fontWeight: 900, margin: 0, letterSpacing: '-0.5px', lineHeight: 1.15 }}>
+                      INSTRUMENTS
+                    </h3>
                   </div>
                 </div>
 
@@ -632,6 +647,7 @@ export default function Home() {
                 </div>
               </div>
             </AnimateInView>
+
             {/* Card 4: Communities */}
             <AnimateInView delay={0.3} direction="up">
               <div
@@ -646,30 +662,35 @@ export default function Home() {
                 <div
                   style={{
                     backgroundColor: 'var(--primary-green)',
-                    padding: '2rem 1.5rem',
+                    padding: '1.75rem 1.25rem',
                     borderBottom: '3px solid var(--black)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '1rem',
+                    gap: '0.75rem',
                   }}
                 >
                   <div
                     style={{
                       backgroundColor: 'var(--white)',
                       border: '3px solid var(--black)',
-                      padding: '0.75rem',
+                      padding: '0.6rem',
                       borderRadius: '8px',
                       boxShadow: '3px 3px 0px 0px var(--black)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      flexShrink: 0,
                     }}
                   >
-                    <Users size={36} color="var(--black)" strokeWidth={2.5} />
+                    <Users size={28} color="var(--black)" strokeWidth={2.5} />
                   </div>
-                  <div>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase' }}>Student Network</span>
-                    <h3 style={{ fontSize: '1.75rem', fontWeight: 900, margin: 0 }}>COMMUNITIES</h3>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', display: 'block', letterSpacing: '0.04em' }}>
+                      Student Network
+                    </span>
+                    <h3 style={{ fontSize: 'clamp(1.2rem, 1.4vw, 1.45rem)', fontWeight: 900, margin: 0, letterSpacing: '-0.5px', lineHeight: 1.15 }}>
+                      COMMUNITIES
+                    </h3>
                   </div>
                 </div>
 
