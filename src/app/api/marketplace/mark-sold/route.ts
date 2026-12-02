@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit, markSoldLimiter } from '@/lib/rate-limit';
+import { verifyBotId } from '@/lib/botid';
 
 export async function POST(request: NextRequest) {
   try {
+    const botBlocked = await verifyBotId();
+    if (botBlocked) return botBlocked;
+
     // Rate limit: 10 mark-sold requests per minute per IP
     const rateLimited = await applyRateLimit(markSoldLimiter, request);
     if (rateLimited) return rateLimited;

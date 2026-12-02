@@ -3,11 +3,15 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { applyRateLimit, uploadLimiter } from '@/lib/rate-limit';
+import { verifyBotId } from '@/lib/botid';
 
 export const dynamic = 'force-dynamic';
 
 export async function PUT(request: NextRequest) {
   try {
+    const botBlocked = await verifyBotId();
+    if (botBlocked) return botBlocked;
+
     // Rate limit: 5 edits per minute per IP
     const rateLimited = await applyRateLimit(uploadLimiter, request);
     if (rateLimited) return rateLimited;

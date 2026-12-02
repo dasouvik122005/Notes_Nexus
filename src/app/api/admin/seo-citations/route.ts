@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getAiCitationChecks, runAiCitationChecks } from '@/lib/seo/ai-citation-checks';
+import { verifyBotId } from '@/lib/botid';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,9 @@ export async function GET() {
 }
 
 export async function POST() {
+  const botBlocked = await verifyBotId();
+  if (botBlocked) return botBlocked;
+
   const authorizationError = await authorizeAdmin();
   if (authorizationError) return authorizationError;
 

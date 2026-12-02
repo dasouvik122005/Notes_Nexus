@@ -5,9 +5,13 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { cloudinary, isCloudinaryConfigured } from '@/lib/storage/cloudinary';
 import { applyRateLimit, adminActionLimiter } from '@/lib/rate-limit';
 import { sendAccountVerifiedEmail } from '@/lib/email';
+import { verifyBotId } from '@/lib/botid';
 
 export async function POST(request: NextRequest) {
   try {
+    const botBlocked = await verifyBotId();
+    if (botBlocked) return botBlocked;
+
     // Rate limit: 30 admin actions per minute per IP
     const rateLimited = await applyRateLimit(adminActionLimiter, request);
     if (rateLimited) return rateLimited;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { generateUploadSignature, isCloudinaryConfigured } from '@/lib/storage/cloudinary';
 import { applyRateLimit, signLimiter } from '@/lib/rate-limit';
+import { verifyBotId } from '@/lib/botid';
 
 /**
  * Generate a signed upload signature so the browser can upload
@@ -20,6 +21,9 @@ const ALLOWED_FOLDERS = [
 
 export async function POST(request: NextRequest) {
   try {
+    const botBlocked = await verifyBotId();
+    if (botBlocked) return botBlocked;
+
     // Rate limit: 10 signature requests per minute per IP
     const rateLimited = await applyRateLimit(signLimiter, request);
     if (rateLimited) return rateLimited;
