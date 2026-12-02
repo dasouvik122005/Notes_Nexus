@@ -1,4 +1,5 @@
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { createPublicClient } from '@/lib/supabase/public';
 
 export interface Material {
   id: string;
@@ -35,10 +36,10 @@ function extractExamYear(title?: string, fallbackYear?: any): number | undefined
 export async function getLatestMaterials(limit = 4): Promise<Material[]> {
   if (isSupabaseConfigured) {
     try {
-      const supabase = await createClient();
+      const supabase = createPublicClient();
       const { data, error } = await supabase
         .from('materials')
-        .select('id, type, department_id, paper_id, semester, paper_name, paper_code, section, faculty_name, exam_type, year, title, description, storage_key, file_size, page_count, rating_avg, rating_count, uploaded_by, created_at, users!uploaded_by(name, email)')
+        .select('id, type, department_id, paper_id, semester, paper_name, paper_code, section, faculty_name, exam_type, year, title, description, storage_key, file_size, page_count, rating_avg, rating_count, uploaded_by, created_at, users!uploaded_by(name)')
         .eq('status', 'approved')
         .order('created_at', { ascending: false })
         .limit(limit);
@@ -82,10 +83,10 @@ export async function getMaterialsByPaper(
 ): Promise<Material[]> {
   if (isSupabaseConfigured) {
     try {
-      const supabase = await createClient();
+      const supabase = createPublicClient();
       let query = supabase
         .from('materials')
-        .select('id, type, department_id, paper_id, semester, paper_name, paper_code, section, faculty_name, exam_type, year, title, description, storage_key, file_size, page_count, rating_avg, rating_count, uploaded_by, created_at, users!uploaded_by(name, email)')
+        .select('id, type, department_id, paper_id, semester, paper_name, paper_code, section, faculty_name, exam_type, year, title, description, storage_key, file_size, page_count, rating_avg, rating_count, uploaded_by, created_at, users!uploaded_by(name)')
         .eq('department_id', departmentId)
         .eq('paper_code', decodeURIComponent(paperCode))
         .eq('status', 'approved');
@@ -177,10 +178,10 @@ export async function getPYQMaterialsByDepartment(
 ): Promise<Material[]> {
   if (isSupabaseConfigured) {
     try {
-      const supabase = await createClient();
+      const supabase = createPublicClient();
       let query = supabase
         .from('materials')
-        .select('id, type, department_id, paper_id, semester, paper_name, paper_code, section, faculty_name, exam_type, year, title, description, storage_key, file_size, page_count, rating_avg, rating_count, uploaded_by, created_at, users!uploaded_by(name, email)')
+        .select('id, type, department_id, paper_id, semester, paper_name, paper_code, section, faculty_name, exam_type, year, title, description, storage_key, file_size, page_count, rating_avg, rating_count, uploaded_by, created_at, users!uploaded_by(name)')
         .eq('department_id', departmentId)
         .eq('type', 'pyq')
         .eq('status', 'approved');

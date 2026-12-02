@@ -5,6 +5,8 @@ import DepartmentCard from '@/components/DepartmentCard';
 import { getDepartments } from '@/lib/data/departments';
 import { siteConfig } from '@/config/site';
 
+export const revalidate = 3600;
+
 export const metadata = {
   title: 'Notes by Department',
   description: `Browse lecture notes and study materials by department at ${siteConfig.university}.`,

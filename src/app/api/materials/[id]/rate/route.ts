@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit, rateLimiter } from '@/lib/rate-limit';
 import { verifyBotId } from '@/lib/botid';
@@ -61,6 +62,10 @@ export async function POST(
       console.error('[Rate API] Database error:', upsertErr);
       return NextResponse.json({ error: 'Failed to save rating to database.' }, { status: 500 });
     }
+
+    revalidatePath('/notes', 'layout');
+    revalidatePath('/pyq', 'layout');
+    revalidatePath('/', 'layout');
 
     return NextResponse.json({
       success: true,

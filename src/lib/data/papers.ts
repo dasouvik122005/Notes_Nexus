@@ -1,4 +1,4 @@
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { createPublicClient, isSupabaseConfigured } from '@/lib/supabase/public';
 
 export interface Paper {
   id: string;
@@ -25,7 +25,7 @@ export async function getPapersByDepartment(
 ): Promise<Paper[]> {
   if (isSupabaseConfigured) {
     try {
-      const supabase = await createClient();
+      const supabase = createPublicClient();
       let query = supabase
         .from('papers')
         .select('id, department_id, semester, paper_name, paper_code, is_active')

@@ -334,10 +334,12 @@ export async function POST(request: NextRequest) {
           revalidatePath('/notes', 'layout');
           revalidatePath('/pyq', 'layout');
           revalidatePath('/', 'layout');
+          revalidatePath('/sitemap.xml');
         } else if (action.includes('listing')) {
           revalidatePath('/instruments', 'layout');
         } else if (action.includes('community')) {
           revalidatePath('/community', 'layout');
+          revalidatePath('/sitemap.xml');
         }
 
     return NextResponse.json({

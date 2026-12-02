@@ -5,6 +5,8 @@ import DepartmentCard from '@/components/DepartmentCard';
 import { getDepartments } from '@/lib/data/departments';
 import { siteConfig } from '@/config/site';
 
+export const revalidate = 3600;
+
 export const metadata = {
   title: 'PYQ by Department',
   description: `Browse Mid Sem and Final Sem previous year questions across all departments at ${siteConfig.university}.`,

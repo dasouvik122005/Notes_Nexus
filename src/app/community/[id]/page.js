@@ -24,7 +24,7 @@ import {
 import { FaLinkedin, FaInstagram, FaFacebook, FaGithub, FaTwitter } from 'react-icons/fa';
 import { siteConfig } from '@/config/site';
 
-export const revalidate = 60; // Revalidate every 60 seconds
+export const revalidate = 3600; // Revalidate hourly + on-demand via revalidatePath
 
 export async function generateMetadata({ params }) {
   const { id } = await params;

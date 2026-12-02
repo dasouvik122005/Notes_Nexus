@@ -23,13 +23,20 @@ export async function GET(request: NextRequest) {
     const semester = semesterParam ? parseInt(semesterParam, 10) : undefined;
     const papers = await getPapersByDepartment(department, semester, search);
 
-    return NextResponse.json({
-      success: true,
-      department,
-      semester: semester || null,
-      papers,
-      count: papers.length,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        department,
+        semester: semester || null,
+        papers,
+        count: papers.length,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+        },
+      }
+    );
   } catch (err) {
     console.error('[Papers API] Error:', err);
     return NextResponse.json(

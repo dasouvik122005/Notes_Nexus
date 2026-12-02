@@ -1,29 +1,31 @@
 import { departments as fallbackDepartments, type Department } from '@/config/departments';
-import { createClient } from '@/lib/supabase/server';
+import { createPublicClient, isSupabaseConfigured } from '@/lib/supabase/public';
 
 export async function getDepartments(): Promise<Department[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from('departments')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
+  if (isSupabaseConfigured) {
+    try {
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true });
 
-    if (!error && data && data.length > 0) {
-      return data.map((d) => ({
-        id: d.id,
-        name: d.name,
-        shortCode: d.short_code,
-        degreeType: d.degree_type,
-        totalSemesters: d.total_semesters,
-        icon: d.icon,
-        description: d.description || undefined,
-        isActive: d.is_active,
-      }));
+      if (!error && data && data.length > 0) {
+        return data.map((d) => ({
+          id: d.id,
+          name: d.name,
+          shortCode: d.short_code,
+          degreeType: d.degree_type,
+          totalSemesters: d.total_semesters,
+          icon: d.icon,
+          description: d.description || undefined,
+          isActive: d.is_active,
+        }));
+      }
+    } catch {
+      // Fall back to local config
     }
-  } catch {
-    // Fall back to local config
   }
 
   return fallbackDepartments.filter((d) => d.isActive);

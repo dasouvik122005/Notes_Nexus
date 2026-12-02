@@ -3,6 +3,8 @@ import { siteConfig } from '@/config/site';
 import { getPapersByDepartment } from '@/lib/data/papers';
 import { getApprovedCommunities } from '@/lib/data/communities';
 
+export const revalidate = 3600;
+
 export default async function sitemap() {
   const baseUrl = siteConfig.url || 'https://notes-nexus-jisu.vercel.app';
   const currentDate = new Date().toISOString();
