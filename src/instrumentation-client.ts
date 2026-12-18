@@ -10,6 +10,5 @@ initBotId({
     { path: '/api/marketplace/mark-sold', method: 'POST' },
     { path: '/api/materials/*/rate', method: 'POST' },
     { path: '/api/admin/action', method: 'POST' },
-    { path: '/api/admin/seo-citations', method: 'POST' },
   ],
 });

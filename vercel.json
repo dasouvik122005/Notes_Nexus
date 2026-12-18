@@ -7,11 +7,5 @@
   },
   "github": {
     "silent": true
-  },
-  "crons": [
-    {
-      "path": "/api/cron/ai-citations",
-      "schedule": "0 6 1 * *"
-    }
-  ]
+  }
 }
