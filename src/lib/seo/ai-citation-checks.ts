@@ -36,7 +36,7 @@ type CheckResult = {
 const providerConfig: Record<Provider, { key: string; model: string }> = {
   gemini: {
     key: 'GEMINI_API_KEY',
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   },
   openai: {
     key: 'OPENAI_API_KEY',
@@ -119,7 +119,18 @@ function dedupeCitations(citations: Citation[]): Citation[] {
   return unique;
 }
 
-function extractGeminiInteractionsCitations(response: unknown): Citation[] {
+async function resolveCitationRedirects(citations: Citation[]): Promise<Citation[]> {
+  const unique = dedupeCitations(citations);
+  const resolved = await Promise.all(
+    unique.map(async (c) => ({
+      url: await resolveGroundingRedirect(c.url),
+      title: c.title,
+    }))
+  );
+  return dedupeCitations(resolved);
+}
+
+async function extractGeminiInteractionsCitations(response: unknown): Promise<Citation[]> {
   if (!isRecord(response)) {
     throw new Error('Gemini interactions response was not an object.');
   }
@@ -148,7 +159,7 @@ function extractGeminiInteractionsCitations(response: unknown): Citation[] {
       }
     }
   }
-  return dedupeCitations(citations);
+  return resolveCitationRedirects(citations);
 }
 
 async function extractGeminiGenerateContentCitations(response: unknown): Promise<Citation[]> {
@@ -166,14 +177,7 @@ async function extractGeminiGenerateContentCitations(response: unknown): Promise
     }
   }
 
-  const resolved = await Promise.all(
-    rawCitations.map(async (c) => ({
-      url: await resolveGroundingRedirect(c.url),
-      title: c.title,
-    }))
-  );
-
-  return dedupeCitations(resolved);
+  return resolveCitationRedirects(rawCitations);
 }
 
 function extractOpenAICitations(response: unknown): Citation[] {
@@ -251,17 +255,25 @@ async function queryProvider(provider: Provider, prompt: string): Promise<Citati
 
   let response: unknown;
   if (provider === 'gemini') {
-    if (model.startsWith('gemini-4')) {
-      response = await postJson(
-        'https://generativelanguage.googleapis.com/v1beta/interactions',
-        { 'x-goog-api-key': apiKey },
-        {
-          model,
-          input: prompt,
-          tools: [{ type: 'google_search' }],
-        },
-      );
-      return extractGeminiInteractionsCitations(response);
+    if (!model.startsWith('gemini-2')) {
+      try {
+        response = await postJson(
+          'https://generativelanguage.googleapis.com/v1beta/interactions',
+          { 'x-goog-api-key': apiKey },
+          {
+            model,
+            input: prompt,
+            tools: [{ type: 'google_search' }],
+          },
+        );
+        return await extractGeminiInteractionsCitations(response);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        // If Interactions API rejects the request/model (400/404), fall back to generateContent
+        if (!msg.includes('HTTP 400') && !msg.includes('HTTP 404')) {
+          throw err;
+        }
+      }
     }
 
     response = await postJson(
@@ -272,7 +284,7 @@ async function queryProvider(provider: Provider, prompt: string): Promise<Citati
         tools: [{ google_search: {} }],
       },
     );
-    return extractGeminiGenerateContentCitations(response);
+    return await extractGeminiGenerateContentCitations(response);
   }
 
   if (provider === 'openai') {
@@ -329,7 +341,11 @@ export async function runAiCitationChecks() {
   const checkedMonth = `${checkedAt.slice(0, 7)}-01`;
   const results: CheckResult[] = [];
 
-  for (const prompt of prompts) {
+  for (let i = 0; i < prompts.length; i += 1) {
+    const prompt = prompts[i];
+    if (i > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
     const providerResults = await Promise.allSettled(
       providers.map(async (provider) => ({
         provider,
