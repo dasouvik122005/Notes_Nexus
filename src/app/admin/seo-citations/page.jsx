@@ -236,53 +236,121 @@ export default function SeoCitationsPage() {
           ) : latestChecks.length === 0 ? (
             <p>No citation results yet. Run checks after configuring the provider API keys.</p>
           ) : (
-            <div style={{ overflowX: 'auto', border: '2px solid var(--black)' }}>
-              <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ backgroundColor: 'var(--primary-yellow)', textAlign: 'left' }}>
-                    {['Provider', 'Prompt', 'Cited site?', 'Sources / status'].map((heading) => (
-                      <th key={heading} style={{ padding: '0.75rem', borderBottom: '2px solid var(--black)' }}>
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {latestChecks.map((check) => (
-                    <tr key={`${check.checked_month}-${check.provider}-${check.prompt_id}`}>
-                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB', fontWeight: 800 }}>
-                        {check.provider}
-                        <br />
-                        <small>{check.model}</small>
-                      </td>
-                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB' }}>
-                        {check.prompt}
-                      </td>
-                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB', fontWeight: 800 }}>
-                        {check.error ? 'Check failed' : check.cited_site ? 'Yes' : 'No'}
-                      </td>
-                      <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB' }}>
-                        {check.error ? (
-                          <span role="alert">{check.error}</span>
-                        ) : check.citations?.length ? (
-                          <ul style={{ margin: 0, paddingLeft: '1rem' }}>
-                            {check.citations.map((citation) => (
-                              <li key={citation.url}>
-                                <a href={citation.url} target="_blank" rel="noreferrer">
-                                  {citation.title || citation.url}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          'No citations returned'
-                        )}
-                      </td>
+            <>
+              {/* Desktop Table */}
+              <div className="seo-desktop-table" style={{ overflowX: 'auto', border: '2px solid var(--black)' }}>
+                <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: 'var(--primary-yellow)', textAlign: 'left' }}>
+                      {['Provider', 'Prompt', 'Cited site?', 'Sources / status'].map((heading) => (
+                        <th key={heading} style={{ padding: '0.75rem', borderBottom: '2px solid var(--black)' }}>
+                          {heading}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {latestChecks.map((check) => (
+                      <tr key={`${check.checked_month}-${check.provider}-${check.prompt_id}`}>
+                        <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB', fontWeight: 800 }}>
+                          {check.provider}
+                          <br />
+                          <small>{check.model}</small>
+                        </td>
+                        <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                          {check.prompt}
+                        </td>
+                        <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB', fontWeight: 800 }}>
+                          {check.error ? 'Check failed' : check.cited_site ? 'Yes' : 'No'}
+                        </td>
+                        <td style={{ padding: '0.75rem', borderBottom: '1px solid #D1D5DB' }}>
+                          {check.error ? (
+                            <span role="alert" style={{ color: '#991B1B', fontWeight: 700 }}>{check.error}</span>
+                          ) : check.citations?.length ? (
+                            <ul style={{ margin: 0, paddingLeft: '1rem' }}>
+                              {check.citations.map((citation) => (
+                                <li key={citation.url}>
+                                  <a href={citation.url} target="_blank" rel="noreferrer">
+                                    {citation.title || citation.url}
+                                  </a>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            'No citations returned'
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="seo-mobile-cards">
+                {latestChecks.map((check) => (
+                  <div
+                    key={`mobile-${check.checked_month}-${check.provider}-${check.prompt_id}`}
+                    className="neo-card"
+                    style={{
+                      padding: '1rem',
+                      backgroundColor: 'var(--white)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.65rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <div>
+                        <strong style={{ textTransform: 'uppercase', fontSize: '0.9rem' }}>
+                          {providerLabels[check.provider] || check.provider}
+                        </strong>{' '}
+                        <small style={{ color: '#555', fontWeight: 700 }}>({check.model})</small>
+                      </div>
+                      <span
+                        style={{
+                          padding: '0.2rem 0.55rem',
+                          border: '2px solid var(--black)',
+                          fontSize: '0.75rem',
+                          fontWeight: 900,
+                          backgroundColor: check.error
+                            ? '#FEE2E2'
+                            : check.cited_site
+                              ? '#DCFCE7'
+                              : '#FEF9C3',
+                        }}
+                      >
+                        {check.error ? 'Check failed' : check.cited_site ? 'Cited: Yes' : 'Cited: No'}
+                      </span>
+                    </div>
+
+                    <div style={{ fontWeight: 700, fontSize: '0.92rem', lineHeight: 1.4 }}>
+                      {check.prompt}
+                    </div>
+
+                    <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '0.5rem', fontSize: '0.85rem', wordBreak: 'break-word' }}>
+                      {check.error ? (
+                        <span role="alert" style={{ color: '#991B1B', fontWeight: 700 }}>
+                          {check.error}
+                        </span>
+                      ) : check.citations?.length ? (
+                        <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                          {check.citations.map((citation) => (
+                            <li key={citation.url}>
+                              <a href={citation.url} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>
+                                {citation.title || citation.url}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span style={{ color: '#6B7280', fontWeight: 600 }}>No citations returned</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </section>
 
@@ -290,7 +358,7 @@ export default function SeoCitationsPage() {
           <section style={{ marginTop: '2.5rem' }}>
             <h2 style={{ fontSize: '1.4rem', fontWeight: 900 }}>Citation history</h2>
             <div style={{ overflowX: 'auto', border: '2px solid var(--black)' }}>
-              <table style={{ width: '100%', minWidth: '540px', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                 <thead>
                   <tr style={{ backgroundColor: 'var(--primary-pink)', textAlign: 'left' }}>
                     {['Month', 'Provider', 'Cited', 'Failed'].map((heading) => (

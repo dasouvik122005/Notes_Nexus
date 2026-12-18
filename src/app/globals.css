@@ -1216,4 +1216,26 @@ a:visited {
   }
 }
 
+/* AI Citation Monitor Responsive Table / Cards */
+.seo-mobile-cards {
+  display: none;
+}
+
+.seo-desktop-table {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .seo-desktop-table {
+    display: none;
+  }
+
+  .seo-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+}
+
+
 

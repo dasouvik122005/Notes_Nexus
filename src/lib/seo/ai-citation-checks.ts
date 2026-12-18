@@ -36,7 +36,7 @@ type CheckResult = {
 const providerConfig: Record<Provider, { key: string; model: string }> = {
   gemini: {
     key: 'GEMINI_API_KEY',
-    model: process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
   },
   openai: {
     key: 'OPENAI_API_KEY',
@@ -77,19 +77,69 @@ function normalizeCitation(urlValue: unknown, titleValue?: unknown): Citation | 
 }
 
 function isNotesNexusCitation(citation: Citation): boolean {
-  const hostname = new URL(citation.url).hostname.toLowerCase();
-  return hostname === SITE_HOST || hostname.endsWith(`.${SITE_HOST}`);
+  try {
+    const hostname = new URL(citation.url).hostname.toLowerCase();
+    if (hostname === SITE_HOST || hostname.endsWith(`.${SITE_HOST}`)) return true;
+  } catch {
+    // Ignore invalid URLs
+  }
+  return Boolean(citation.title && citation.title.toLowerCase().includes(SITE_HOST));
 }
 
-function extractGeminiCitations(response: unknown): Citation[] {
-  if (!isRecord(response) || !Array.isArray(response.steps)) {
-    throw new Error('Gemini response did not contain interaction steps.');
+async function resolveGroundingRedirect(url: string): Promise<string> {
+  if (!url.startsWith('https://vertexaisearch.cloud.google.com/grounding-api-redirect/')) {
+    return url;
+  }
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(4000),
+    });
+    const location = res.headers.get('location');
+    res.body?.cancel?.().catch(() => {});
+    if (location && /^https?:\/\//i.test(location)) {
+      return location;
+    }
+  } catch {
+    // Keep original URL if redirect resolution fails
+  }
+  return url;
+}
+
+function dedupeCitations(citations: Citation[]): Citation[] {
+  const seen = new Set<string>();
+  const unique: Citation[] = [];
+  for (const c of citations) {
+    if (!seen.has(c.url)) {
+      seen.add(c.url);
+      unique.push(c);
+    }
+  }
+  return unique;
+}
+
+function extractGeminiInteractionsCitations(response: unknown): Citation[] {
+  if (!isRecord(response)) {
+    throw new Error('Gemini interactions response was not an object.');
+  }
+
+  const items = Array.isArray(response.steps)
+    ? response.steps
+    : Array.isArray(response.outputs)
+      ? response.outputs
+      : null;
+
+  if (!items) {
+    throw new Error('Gemini response did not contain interaction steps or outputs.');
   }
 
   const citations: Citation[] = [];
-  for (const step of getArray(response.steps)) {
-    if (!isRecord(step) || step.type !== 'model_output') continue;
-    for (const content of getArray(step.content)) {
+  for (const step of items) {
+    if (!isRecord(step)) continue;
+    if (step.type && step.type !== 'model_output' && step.type !== 'text') continue;
+    const contents = Array.isArray(step.content) ? step.content : [step];
+    for (const content of contents) {
       if (!isRecord(content)) continue;
       for (const annotation of getArray(content.annotations)) {
         if (!isRecord(annotation) || annotation.type !== 'url_citation') continue;
@@ -98,7 +148,32 @@ function extractGeminiCitations(response: unknown): Citation[] {
       }
     }
   }
-  return citations;
+  return dedupeCitations(citations);
+}
+
+async function extractGeminiGenerateContentCitations(response: unknown): Promise<Citation[]> {
+  if (!isRecord(response) || !Array.isArray(response.candidates)) {
+    throw new Error('Gemini response did not contain candidates.');
+  }
+
+  const rawCitations: Citation[] = [];
+  for (const candidate of response.candidates) {
+    if (!isRecord(candidate) || !isRecord(candidate.groundingMetadata)) continue;
+    for (const chunk of getArray(candidate.groundingMetadata.groundingChunks)) {
+      if (!isRecord(chunk) || !isRecord(chunk.web)) continue;
+      const citation = normalizeCitation(chunk.web.uri, chunk.web.title);
+      if (citation) rawCitations.push(citation);
+    }
+  }
+
+  const resolved = await Promise.all(
+    rawCitations.map(async (c) => ({
+      url: await resolveGroundingRedirect(c.url),
+      title: c.title,
+    }))
+  );
+
+  return dedupeCitations(resolved);
 }
 
 function extractOpenAICitations(response: unknown): Citation[] {
@@ -148,7 +223,20 @@ async function postJson(
   });
 
   if (!response.ok) {
-    throw new Error(`Provider request failed with HTTP ${response.status}.`);
+    let detail = '';
+    try {
+      const errData = await response.json();
+      const msg =
+        isRecord(errData) && isRecord(errData.error)
+          ? getString(errData.error.message)
+          : isRecord(errData)
+            ? getString(errData.message)
+            : null;
+      if (msg) detail = `: ${msg.slice(0, 220)}`;
+    } catch {
+      // Ignore non-JSON error body
+    }
+    throw new Error(`Provider request failed with HTTP ${response.status}${detail}`);
   }
 
   return response.json();
@@ -163,16 +251,28 @@ async function queryProvider(provider: Provider, prompt: string): Promise<Citati
 
   let response: unknown;
   if (provider === 'gemini') {
+    if (model.startsWith('gemini-4')) {
+      response = await postJson(
+        'https://generativelanguage.googleapis.com/v1beta/interactions',
+        { 'x-goog-api-key': apiKey },
+        {
+          model,
+          input: prompt,
+          tools: [{ type: 'google_search' }],
+        },
+      );
+      return extractGeminiInteractionsCitations(response);
+    }
+
     response = await postJson(
-      'https://generativelanguage.googleapis.com/v1beta/interactions',
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       { 'x-goog-api-key': apiKey },
       {
-        model,
-        input: prompt,
-        tools: [{ type: 'google_search' }],
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
       },
     );
-    return extractGeminiCitations(response);
+    return extractGeminiGenerateContentCitations(response);
   }
 
   if (provider === 'openai') {
