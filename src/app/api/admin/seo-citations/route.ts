@@ -33,8 +33,8 @@ export async function GET() {
   if (authorizationError) return authorizationError;
 
   try {
-    const checks = await getAiCitationChecks();
-    return NextResponse.json({ checks });
+    const { checks, setupRequired } = await getAiCitationChecks();
+    return NextResponse.json({ checks, setupRequired });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to load citation checks.';
     console.error('[AI Citation Admin] Failed to load checks:', message);

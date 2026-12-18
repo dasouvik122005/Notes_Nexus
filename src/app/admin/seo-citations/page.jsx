@@ -11,11 +11,15 @@ async function fetchChecks() {
   if (!response.ok) {
     throw new Error(data.error || 'Could not load citation checks.');
   }
-  return data.checks;
+  return {
+    checks: Array.isArray(data.checks) ? data.checks : [],
+    setupRequired: data.setupRequired || '',
+  };
 }
 
 export default function SeoCitationsPage() {
   const [checks, setChecks] = useState([]);
+  const [setupNotice, setSetupNotice] = useState('');
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +29,10 @@ export default function SeoCitationsPage() {
     let active = true;
     fetchChecks()
       .then((data) => {
-        if (active) setChecks(data);
+        if (active) {
+          setChecks(data.checks);
+          setSetupNotice(data.setupRequired);
+        }
       })
       .catch((loadError) => {
         if (active) setError(loadError.message);
@@ -71,7 +78,8 @@ export default function SeoCitationsPage() {
       const response = await fetch('/api/admin/seo-citations', { method: 'POST' });
       const data = await response.json();
       const latestChecksData = await fetchChecks();
-      setChecks(latestChecksData);
+      setChecks(latestChecksData.checks);
+      setSetupNotice(latestChecksData.setupRequired);
       if (!response.ok) {
         throw new Error(
           data.error ||
@@ -87,7 +95,7 @@ export default function SeoCitationsPage() {
   };
 
   return (
-    <div style={{ padding: '3.5rem 0 7rem' }}>
+    <div style={{ padding: 'clamp(2rem, 5vw, 3.5rem) 0 5rem' }}>
       <div className="container" style={{ maxWidth: '1100px' }}>
         <div
           style={{
@@ -117,7 +125,7 @@ export default function SeoCitationsPage() {
             >
               <Search size={14} /> Search visibility
             </div>
-            <h1 style={{ fontSize: '2.2rem', fontWeight: 900, margin: 0 }}>
+            <h1 style={{ fontSize: 'clamp(1.65rem, 6vw, 2.2rem)', fontWeight: 900, margin: 0, lineHeight: 1.15 }}>
               AI Citation Monitor
             </h1>
           </div>
@@ -152,16 +160,39 @@ export default function SeoCitationsPage() {
             role="status"
             style={{
               display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
+              alignItems: 'flex-start',
+              gap: '0.65rem',
               padding: '0.9rem 1rem',
               margin: '1.25rem 0',
               border: '2px solid var(--black)',
               backgroundColor: '#DCFCE7',
               fontWeight: 800,
+              lineHeight: 1.4,
             }}
           >
-            <CheckCircle2 size={18} /> {status}
+            <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{status}</span>
+          </div>
+        )}
+
+        {setupNotice && !error && (
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.65rem',
+              padding: '0.9rem 1rem',
+              margin: '1.25rem 0',
+              border: '2px solid var(--black)',
+              boxShadow: '3px 3px 0px 0px var(--black)',
+              backgroundColor: '#FEF9C3',
+              fontWeight: 800,
+              lineHeight: 1.4,
+            }}
+          >
+            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{setupNotice}</span>
           </div>
         )}
 
@@ -170,16 +201,18 @@ export default function SeoCitationsPage() {
             role="alert"
             style={{
               display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
+              alignItems: 'flex-start',
+              gap: '0.65rem',
               padding: '0.9rem 1rem',
               margin: '1.25rem 0',
               border: '2px solid var(--black)',
               backgroundColor: '#FEE2E2',
               fontWeight: 800,
+              lineHeight: 1.4,
             }}
           >
-            <AlertTriangle size={18} /> {error}
+            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{error}</span>
           </div>
         )}
 

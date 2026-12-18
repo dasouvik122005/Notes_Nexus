@@ -199,6 +199,16 @@ async function queryProvider(provider: Provider, prompt: string): Promise<Citati
   return extractPerplexityCitations(response);
 }
 
+function isMissingCitationTableError(error: { code?: string | null; message?: string | null } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  const message = (error.message || '').toLowerCase();
+  return (
+    message.includes('ai_citation_checks') &&
+    (message.includes('schema cache') || message.includes('does not exist'))
+  );
+}
+
 export async function runAiCitationChecks() {
   const missingKeys = Object.values(providerConfig)
     .map(({ key }) => key)
@@ -261,6 +271,11 @@ export async function runAiCitationChecks() {
     .upsert(results, { onConflict: 'checked_month,provider,prompt_id' });
 
   if (error) {
+    if (isMissingCitationTableError(error)) {
+      throw new Error(
+        'Table public.ai_citation_checks is missing in Supabase. Run supabase/migrations/0003_ai_citation_checks.sql in your Supabase SQL Editor first.'
+      );
+    }
     throw new Error(`Failed to save AI citation results: ${error.message}`);
   }
 
@@ -282,8 +297,15 @@ export async function getAiCitationChecks() {
     .limit(90);
 
   if (error) {
+    if (isMissingCitationTableError(error)) {
+      return {
+        checks: [],
+        setupRequired:
+          'Database setup pending: run supabase/migrations/0003_ai_citation_checks.sql in your Supabase SQL Editor to store and view AI citation history.',
+      };
+    }
     throw new Error(`Failed to load AI citation results: ${error.message}`);
   }
 
-  return data;
+  return { checks: data || [], setupRequired: null };
 }
