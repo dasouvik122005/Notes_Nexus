@@ -209,12 +209,16 @@ function isMissingCitationTableError(error: { code?: string | null; message?: st
   );
 }
 
+export function getConfiguredProviders(): Provider[] {
+  return (Object.keys(providerConfig) as Provider[]).filter((provider) =>
+    Boolean(process.env[providerConfig[provider].key])
+  );
+}
+
 export async function runAiCitationChecks() {
-  const missingKeys = Object.values(providerConfig)
-    .map(({ key }) => key)
-    .filter((key) => !process.env[key]);
-  if (missingKeys.length > 0) {
-    throw new Error(`Configure provider API keys before running checks: ${missingKeys.join(', ')}.`);
+  const providers = getConfiguredProviders();
+  if (providers.length === 0) {
+    throw new Error('Configure GEMINI_API_KEY before running checks.');
   }
 
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -223,7 +227,6 @@ export async function runAiCitationChecks() {
 
   const checkedAt = new Date().toISOString();
   const checkedMonth = `${checkedAt.slice(0, 7)}-01`;
-  const providers: Provider[] = ['gemini', 'openai', 'perplexity'];
   const results: CheckResult[] = [];
 
   for (const prompt of prompts) {
@@ -285,11 +288,13 @@ export async function runAiCitationChecks() {
     totalChecks: results.length,
     failedChecks,
     citedChecks: results.filter((result) => result.cited_site).length,
+    configuredProviders: providers,
     results,
   };
 }
 
 export async function getAiCitationChecks() {
+  const configuredProviders = getConfiguredProviders();
   const { data, error } = await createAdminClient()
     .from('ai_citation_checks')
     .select('checked_month, checked_at, provider, model, prompt_id, prompt, cited_site, citations, error')
@@ -300,6 +305,7 @@ export async function getAiCitationChecks() {
     if (isMissingCitationTableError(error)) {
       return {
         checks: [],
+        configuredProviders,
         setupRequired:
           'Database setup pending: run supabase/migrations/0003_ai_citation_checks.sql in your Supabase SQL Editor to store and view AI citation history.',
       };
@@ -307,5 +313,5 @@ export async function getAiCitationChecks() {
     throw new Error(`Failed to load AI citation results: ${error.message}`);
   }
 
-  return { checks: data || [], setupRequired: null };
+  return { checks: data || [], configuredProviders, setupRequired: null };
 }

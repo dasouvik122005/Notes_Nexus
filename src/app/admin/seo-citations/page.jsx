@@ -3,7 +3,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, Search } from 'lucide-react';
 
-const providers = ['gemini', 'openai', 'perplexity'];
+const providerLabels = {
+  gemini: 'Gemini',
+  openai: 'ChatGPT',
+  perplexity: 'Perplexity',
+};
 
 async function fetchChecks() {
   const response = await fetch('/api/admin/seo-citations', { cache: 'no-store' });
@@ -13,12 +17,14 @@ async function fetchChecks() {
   }
   return {
     checks: Array.isArray(data.checks) ? data.checks : [],
+    configuredProviders: Array.isArray(data.configuredProviders) ? data.configuredProviders : ['gemini'],
     setupRequired: data.setupRequired || '',
   };
 }
 
 export default function SeoCitationsPage() {
   const [checks, setChecks] = useState([]);
+  const [configuredProviders, setConfiguredProviders] = useState(['gemini']);
   const [setupNotice, setSetupNotice] = useState('');
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -31,6 +37,7 @@ export default function SeoCitationsPage() {
       .then((data) => {
         if (active) {
           setChecks(data.checks);
+          setConfiguredProviders(data.configuredProviders);
           setSetupNotice(data.setupRequired);
         }
       })
@@ -79,6 +86,7 @@ export default function SeoCitationsPage() {
       const data = await response.json();
       const latestChecksData = await fetchChecks();
       setChecks(latestChecksData.checks);
+      setConfiguredProviders(latestChecksData.configuredProviders);
       setSetupNotice(latestChecksData.setupRequired);
       if (!response.ok) {
         throw new Error(
@@ -149,10 +157,15 @@ export default function SeoCitationsPage() {
         </div>
 
         <p style={{ maxWidth: '760px', lineHeight: 1.6, fontWeight: 600, color: '#444' }}>
-          Each run asks the same three JIS University study-resource prompts in Gemini,
-          ChatGPT, and Perplexity. We record whether a provider cited this site and the
-          citation URLs, not full generated answers. Each run makes nine web-grounded
-          provider requests.
+          Each run asks the same three JIS University study-resource prompts across{' '}
+          {configuredProviders.length > 0
+            ? configuredProviders.map((p) => providerLabels[p] || p).join(', ')
+            : 'configured AI providers'}
+          . We record whether a provider cited this site and the citation URLs, not full
+          generated answers.{' '}
+          {configuredProviders.length > 0
+            ? `Each run makes ${configuredProviders.length * 3} web-grounded request(s).`
+            : 'Add GEMINI_API_KEY in Vercel environment variables to run checks.'}
         </p>
 
         {status && (
